@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tomato Live — Dispatch & Live Tracking Ops Center</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #121722;
+      --panel-2: #171e2c;
+      --border: #242f45;
+      --text: #e8eef9;
+      --muted: #8b9bb4;
+      --accent: #ff4d4f;
+      --accent-soft: rgba(255, 77, 79, 0.14);
+      --green: #22c55e;
+      --cyan: #38bdf8;
+      --amber: #f59e0b;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #161d2e 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 14, 20, 0.85);
+      backdrop-filter: blur(12px);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, #ff5f52, #e11d48);
+      display: grid; place-items: center; font-weight: 800; font-size: 18px;
+      box-shadow: 0 0 20px rgba(255, 77, 79, 0.35);
+    }
+    .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand span { font-size: 12px; color: var(--muted); display: block; }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--panel);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+    a.btn, button.btn {
+      text-decoration: none; color: var(--text);
+      background: var(--panel-2); border: 1px solid var(--border);
+      padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: 0.15s ease;
+    }
+    a.btn:hover, button.btn:hover { border-color: var(--cyan); color: #fff; }
+    a.btn-primary, button.btn-primary {
+      background: linear-gradient(135deg, #ff4d4f, #e11d48);
+      border-color: transparent; color: #fff;
+    }
+    main { max-width: 1440px; margin: 0 auto; padding: 18px 24px 32px; }
+    .kpis {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .kpi .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .kpi .val { font-size: 24px; font-weight: 700; margin-top: 6px; letter-spacing: -0.02em; }
+    .kpi .sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .kpi.ok .val { color: var(--green); }
+    .kpi.surge .val { color: var(--amber); }
+    .grid {
+      display: grid; grid-template-columns: 1.65fr 1fr; gap: 16px; align-items: start;
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .card-header h2 { font-size: 14px; font-weight: 600; }
+    .card-header .meta { font-size: 11px; color: var(--muted); }
+    #mapWrap { position: relative; background: #0d121b; }
+    #cityMap { width: 100%; height: 420px; display: block; }
+    .legend {
+      position: absolute; bottom: 12px; left: 12px;
+      display: flex; gap: 12px; padding: 6px 12px; border-radius: 8px;
+      background: rgba(11, 14, 20, 0.86); border: 1px solid var(--border);
+      font-size: 11px; color: var(--muted);
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .swatch { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .side-stack { display: flex; flex-direction: column; gap: 16px; }
+    .list-scroll { max-height: 240px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid rgba(36, 47, 69, 0.6); }
+    th { font-size: 11px; color: var(--muted); font-weight: 600; background: var(--panel-2); position: sticky; top: 0; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    .b-PLACED { background: rgba(139,155,180,0.18); color: #cbd5e1; }
+    .b-ACCEPTED { background: rgba(56,189,248,0.18); color: var(--cyan); }
+    .b-READY { background: rgba(245,158,11,0.18); color: var(--amber); }
+    .b-PICKED_UP { background: rgba(167,139,250,0.2); color: var(--purple); }
+    .b-DELIVERED { background: rgba(34,197,94,0.18); color: var(--green); }
+    .b-CANCELLED { background: rgba(255,77,79,0.18); color: var(--accent); }
+    .bottom-grid {
+      display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; margin-top: 16px;
+    }
+    .events-list { padding: 8px 14px; max-height: 240px; overflow-y: auto; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11.5px; }
+    .event-row { padding: 6px 0; border-bottom: 1px dashed rgba(36,47,69,0.7); display: flex; justify-content: space-between; gap: 10px; }
+    .ev-type { color: var(--cyan); font-weight: 600; }
+    .ev-time { color: var(--muted); white-space: nowrap; }
+    .support-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+    .support-row { display: flex; gap: 8px; }
+    input, select {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px; font-size: 12px; width: 100%;
+    }
+    .support-answer {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 12.5px; line-height: 1.5; min-height: 76px;
+    }
+    .tools-chip {
+      font-family: ui-monospace, monospace; font-size: 10.5px; color: var(--green);
+      margin-top: 6px; opacity: 0.9;
+    }
+    @media (max-width: 1100px) {
+      .kpis { grid-template-columns: repeat(3, 1fr); }
+      .grid, .bottom-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">T</div>
+      <div>
+        <h1>Tomato Live Ops Center</h1>
+        <span>Async Order Dispatch &amp; Realtime Tracking Backend</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="pill"><span class="dot"></span><span id="healthText">Connecting...</span></div>
+      <a class="btn" href="/api/ops/metrics" target="_blank">Metrics JSON</a>
+      <a class="btn btn-primary" href="/docs" target="_blank">OpenAPI /docs</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="kpis">
+      <div class="kpi"><div class="label">Total Orders</div><div class="val" id="kpiOrders">0</div><div class="sub" id="kpiOrdersSub">Active: 0</div></div>
+      <div class="kpi"><div class="label">Online Riders</div><div class="val" id="kpiRiders">0</div><div class="sub" id="kpiRidersSub">Tracked: 0</div></div>
+      <div class="kpi"><div class="label">Dispatch p95</div><div class="val" id="kpiLatency">0 ms</div><div class="sub" id="kpiQueueSub">Queue depth: 0</div></div>
+      <div class="kpi ok"><div class="label">Double Assigned</div><div class="val" id="kpiDouble">0</div><div class="sub" id="kpiCapSub">Capacity violations: 0</div></div>
+      <div class="kpi surge"><div class="label">Surge Multiplier</div><div class="val" id="kpiSurge">1.00x</div><div class="sub" id="kpiSurgeSub">Ratio: 0.00</div></div>
+      <div class="kpi"><div class="label">Batched Orders</div><div class="val" id="kpiBatch">0</div><div class="sub" id="kpiRtSub">SSE/WS subs: 0</div></div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <div class="card-header">
+          <h2>Live City Dispatch Map</h2>
+          <span class="meta" id="geoBackend">spatial_grid_in_memory · polling 1.5s</span>
+        </div>
+        <div id="mapWrap">
+          <canvas id="cityMap"></canvas>
+          <div class="legend">
+            <span><i class="swatch" style="background:#f59e0b"></i>Restaurant</span>
+            <span><i class="swatch" style="background:#22c55e"></i>Rider (Free)</span>
+            <span><i class="swatch" style="background:#38bdf8"></i>Rider (Carrying)</span>
+            <span><i class="swatch" style="background:#475569"></i>Rider (Offline)</span>
+            <span><i class="swatch" style="background:#ff4d4f"></i>Dropoff</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="side-stack">
+        <div class="card">
+          <div class="card-header">
+            <h2>Active &amp; Recent Orders</h2>
+            <span class="meta" id="orderCountMeta">0 shown</span>
+          </div>
+          <div class="list-scroll">
+            <table>
+              <thead><tr><th>Order ID</th><th>Status</th><th>Rider</th><th>ETA</th><th>Total</th></tr></thead>
+              <tbody id="ordersBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Fleet Utilization</h2>
+            <span class="meta" id="delayMeta">Invariants OK</span>
+          </div>
+          <div class="list-scroll" style="max-height:175px;">
+            <table>
+              <thead><tr><th>Rider</th><th>State</th><th>Load</th><th>Coords</th></tr></thead>
+              <tbody id="ridersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bottom-grid">
+      <div class="card">
+        <div class="card-header">
+          <h2>Realtime Event Stream</h2>
+          <span class="meta" id="eventsMeta">Pub/Sub total: 0</span>
+        </div>
+        <div class="events-list" id="eventsList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Grounded AI Support (Tool-Calling Preview)</h2>
+          <span class="meta">POST /api/support/ask</span>
+        </div>
+        <div class="support-body">
+          <div class="support-row">
+            <select id="supportOrderId"><option value="">Select order...</option></select>
+            <input id="supportQuestion" value="Where is my order and why is it late?" />
+          </div>
+          <button class="btn btn-primary" onclick="inspectOrderSupport()">Inspect Live Grounded Status</button>
+          <div class="support-answer" id="supportOutput">Select an active order to inspect grounded status, delay classification, and live ETA from the database.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('cityMap');
+    const ctx = canvas.getContext('2d');
+    let latestSnapshot = null;
+
+    function fmtEta(sec) {
+      if (sec == null) return '—';
+      if (sec <= 0) return '0s';
+      const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+      return m > 0 ? `${m}m ${s}s` : `${s}s`;
+    }
+
+    function drawMap(snap) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(300, rect.width * dpr);
+      canvas.height = Math.max(240, rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const W = rect.width, H = rect.height;
+
+      // Dark grid background
+      ctx.fillStyle = '#0d121b';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(36,47,69,0.45)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < W; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 0; y < H; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+      if (!snap) return;
+
+      const pts = [];
+      snap.restaurants.forEach(r => pts.push([r.lat, r.lng]));
+      snap.riders.forEach(r => { if (r.lat != null) pts.push([r.lat, r.lng]); });
+      snap.orders.forEach(o => {
+        if (o.dropoff_location) pts.push([o.dropoff_location.lat, o.dropoff_location.lng]);
+        if (o.restaurant_location) pts.push([o.restaurant_location.lat, o.restaurant_location.lng]);
+      });
+      if (!pts.length) return;
+
+      let minLat = Math.min(...pts.map(p => p[0])), maxLat = Math.max(...pts.map(p => p[0]));
+      let minLng = Math.min(...pts.map(p => p[1])), maxLng = Math.max(...pts.map(p => p[1]));
+      const padLat = Math.max(0.008, (maxLat - minLat) * 0.16);
+      const padLng = Math.max(0.008, (maxLng - minLng) * 0.16);
+      minLat -= padLat; maxLat += padLat; minLng -= padLng; maxLng += padLng;
+
+      const toXY = (lat, lng) => [
+        24 + ((lng - minLng) / (maxLng - minLng)) * (W - 48),
+        H - 24 - ((lat - minLat) / (maxLat - minLat)) * (H - 48)
+      ];
+
+      // Draw active order routes
+      snap.orders.filter(o => o.status !== 'DELIVERED' && o.status !== 'CANCELLED').forEach(o => {
+        const [rx, ry] = toXY(o.restaurant_location.lat, o.restaurant_location.lng);
+        const [dx, dy] = toXY(o.dropoff_location.lat, o.dropoff_location.lng);
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = o.batch_id ? 'rgba(167,139,250,0.65)' : 'rgba(56,189,248,0.45)';
+        ctx.lineWidth = o.batch_id ? 2 : 1.4;
+        ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(dx, dy); ctx.stroke();
+        ctx.restore();
+
+        // Dropoff pin
+        ctx.fillStyle = '#ff4d4f';
+        ctx.beginPath(); ctx.arc(dx, dy, 4, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Draw restaurants
+      snap.restaurants.forEach(r => {
+        const [x, y] = toXY(r.lat, r.lng);
+        ctx.fillStyle = 'rgba(245,158,11,0.2)';
+        ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(x - 4.5, y - 4.5, 9, 9);
+      });
+
+      // Draw riders
+      snap.riders.forEach(r => {
+        if (r.lat == null) return;
+        const [x, y] = toXY(r.lat, r.lng);
+        const color = !r.is_online ? '#475569' : (r.active_orders > 0 ? '#38bdf8' : '#22c55e');
+        if (r.is_online) {
+          ctx.fillStyle = r.active_orders > 0 ? 'rgba(56,189,248,0.22)' : 'rgba(34,197,94,0.22)';
+          ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(x, y, 4.8, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    async function refresh() {
+      try {
+        const res = await fetch('/api/ops/snapshot');
+        const snap = await res.json();
+        latestSnapshot = snap;
+        const m = snap.metrics;
+        document.getElementById('healthText').textContent = m.invariants.all_ok ? 'Healthy · Zero Races' : 'Check Invariants';
+        document.getElementById('kpiOrders').textContent = m.total_orders;
+        const activeCount = m.total_orders - (m.orders_by_status.DELIVERED || 0) - (m.orders_by_status.CANCELLED || 0);
+        document.getElementById('kpiOrdersSub').textContent = `Active: ${activeCount} · Delivered: ${m.orders_by_status.DELIVERED || 0}`;
+        document.getElementById('kpiRiders').textContent = m.geo.online_riders;
+        document.getElementById('kpiRidersSub').textContent = `Tracked: ${m.geo.tracked_riders} · Cells: ${m.geo.grid_cells}`;
+        document.getElementById('kpiLatency').textContent = `${m.dispatch_latency_ms.p95.toFixed(1)} ms`;
+        document.getElementById('kpiQueueSub').textContent = `Queue depth: ${m.dispatch_queue_depth} · Pending: ${m.pending_offers}`;
+        document.getElementById('kpiDouble').textContent = m.invariants.double_assigned_orders;
+        document.getElementById('kpiCapSub').textContent = `Cap violations: ${m.invariants.rider_capacity_violations}`;
+        document.getElementById('kpiSurge').textContent = `${m.surge.surge_multiplier.toFixed(2)}x`;
+        document.getElementById('kpiSurgeSub').textContent = `D/S Ratio: ${m.surge.demand_supply_ratio.toFixed(2)}`;
+        document.getElementById('kpiBatch').textContent = m.batched_orders;
+        document.getElementById('kpiRtSub').textContent = `SSE/WS subs: ${m.realtime.active_subscribers}`;
+        document.getElementById('geoBackend').textContent = `${m.geo.backend} · polling 1.5s`;
+        document.getElementById('orderCountMeta').textContent = `${snap.orders.length} shown`;
+        document.getElementById('eventsMeta').textContent = `Pub/Sub total: ${m.realtime.total_events_published}`;
+
+        // Orders table
+        const ob = document.getElementById('ordersBody');
+        ob.innerHTML = snap.orders.slice(0, 20).map(o => `
+          <tr>
+            <td style="font-family:monospace">${o.id.slice(0, 12)}</td>
+            <td><span class="badge b-${o.status}">${o.status}</span>${o.batch_id ? ' <span class="badge" style="background:rgba(167,139,250,0.2);color:#c4b5fd">BATCH</span>' : ''}</td>
+            <td style="font-family:monospace;color:${o.assigned_rider_id ? '#38bdf8' : '#64748b'}">${o.assigned_rider_id ? o.assigned_rider_id.slice(0, 10) : 'unassigned'}</td>
+            <td>${fmtEta(o.eta_seconds)}</td>
+            <td>₹${o.total.toFixed(0)}</td>
+          </tr>
+        `).join('');
+
+        // Riders table
+        const rb = document.getElementById('ridersBody');
+        rb.innerHTML = snap.riders.slice(0, 20).map(r => `
+          <tr>
+            <td style="font-family:monospace">${r.id.slice(0, 14)}</td>
+            <td style="color:${r.is_online ? '#22c55e' : '#64748b'}">${r.is_online ? 'ONLINE' : 'OFFLINE'}</td>
+            <td>${r.active_orders} / ${r.capacity}</td>
+            <td style="font-family:monospace;color:#8b9bb4">${r.lat != null ? r.lat.toFixed(4)+', '+r.lng.toFixed(4) : '—'}</td>
+          </tr>
+        `).join('');
+
+        // Events list
+        const el = document.getElementById('eventsList');
+        el.innerHTML = snap.recent_events.slice().reverse().map(ev => `
+          <div class="event-row">
+            <div><span class="ev-type">${ev.event}</span> · <span style="color:#cbd5e1">${ev.order_id}</span></div>
+            <div class="ev-time">${new Date(ev.timestamp * 1000).toLocaleTimeString()}</div>
+          </div>
+        `).join('');
+
+        // Support dropdown
+        const sel = document.getElementById('supportOrderId');
+        const currentVal = sel.value;
+        sel.innerHTML = snap.orders.slice(0, 25).map(o =>
+          `<option value="${o.id}">${o.id} (${o.status})</option>`
+        ).join('');
+        if (currentVal && [...sel.options].some(op => op.value === currentVal)) sel.value = currentVal;
+
+        drawMap(snap);
+      } catch (err) {
+        document.getElementById('healthText').textContent = 'Offline';
+      }
+    }
+
+    function inspectOrderSupport() {
+      const oid = document.getElementById('supportOrderId').value;
+      const out = document.getElementById('supportOutput');
+      if (!latestSnapshot || !oid) {
+        out.textContent = 'No orders found yet. Run scripts/simulator.py to populate live city traffic!';
+        return;
+      }
+      const o = latestSnapshot.orders.find(x => x.id === oid);
+      if (!o) return;
+      const riderText = o.assigned_rider_id
+        ? `Assigned rider ${o.assigned_rider_id} (ETA ${fmtEta(o.eta_seconds)}).`
+        : 'No rider assigned yet; dispatch worker is matching nearest available rider.';
+      out.innerHTML = `
+        <strong>Verified Order ${o.id}:</strong> Status is <code>${o.status}</code> (payment: <code>${o.payment_status}</code>, total: ₹${o.total.toFixed(2)}, surge: ${o.surge_multiplier}x). ${riderText}
+        <div class="tools-chip">tools: get_order → get_order_events → get_dispatch_offers → ${o.assigned_rider_id ? 'get_rider_location → ' : ''}classify_delay_reason</div>
+      `;
+    }
+
+    window.addEventListener('resize', () => drawMap(latestSnapshot));
+    refresh();
+    setInterval(refresh, 1500);
+  </script>
+</body>
+</html>
