@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import tempfile
 from dataclasses import dataclass, field
 
 
@@ -11,6 +12,16 @@ def _env_bool(name: str, default: bool = False) -> bool:
     if raw is None:
         return default
     return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _default_db_path() -> str:
+    explicit = os.getenv("DATABASE_PATH")
+    if explicit:
+        return explicit
+    # Serverless platforms (Vercel, AWS Lambda) only allow writes inside temp dir (/tmp)
+    if os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"):
+        return os.path.join(tempfile.gettempdir(), "tomato_live.db")
+    return "data/tomato_live.db"
 
 
 @dataclass(frozen=True)
@@ -22,7 +33,7 @@ class Settings:
     port: int = field(default_factory=lambda: int(os.getenv("PORT", "8000")))
 
     # Storage
-    database_path: str = field(default_factory=lambda: os.getenv("DATABASE_PATH", "data/tomato_live.db"))
+    database_path: str = field(default_factory=_default_db_path)
     redis_url: str | None = field(default_factory=lambda: os.getenv("REDIS_URL") or None)
 
     # Auth & Security

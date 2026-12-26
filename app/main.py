@@ -75,6 +75,10 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
         window_seconds=settings.rate_limit_window_seconds,
     )
 
+    if settings.seed_demo_data and (os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME")):
+        db.seed_demo_data(settings.default_city_lat, settings.default_city_lng)
+        dispatch._hydrate_state()
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         realtime.bind_loop(asyncio.get_running_loop())

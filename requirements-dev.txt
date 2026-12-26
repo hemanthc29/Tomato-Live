@@ -1,0 +1,6 @@
+# Optional dev/benchmarking dependencies (not required for API runtime)
+matplotlib>=3.8.0
+numpy>=1.26.0
+# Optional production adapters:
+# redis>=5.0.0
+# openai>=1.40.0

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import tempfile
 import threading
 import time
 import uuid
@@ -180,14 +181,36 @@ class Database:
 
     def __init__(self, path: str) -> None:
         self.path = path
-        if path != ":memory:":
-            parent = os.path.dirname(os.path.abspath(path))
-            os.makedirs(parent, exist_ok=True)
         self._lock = threading.RLock()
-        self._conn = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
+        candidates: list[str] = [path]
+        if path != ":memory:":
+            candidates.append(os.path.join(tempfile.gettempdir(), os.path.basename(path) or "tomato_live.db"))
+            candidates.append(":memory:")
+
+        conn: sqlite3.Connection | None = None
+        last_err: Exception | None = None
+        for candidate in candidates:
+            try:
+                if candidate != ":memory:":
+                    parent = os.path.dirname(os.path.abspath(candidate))
+                    os.makedirs(parent, exist_ok=True)
+                conn = sqlite3.connect(candidate, check_same_thread=False, isolation_level=None)
+                self.path = candidate
+                break
+            except (OSError, sqlite3.OperationalError) as exc:
+                last_err = exc
+                continue
+
+        if conn is None:
+            raise RuntimeError(f"Failed to initialize SQLite database: {last_err}")
+
+        self._conn = conn
         self._conn.row_factory = sqlite3.Row
         with self._lock:
-            self._conn.execute("PRAGMA journal_mode=WAL;")
+            try:
+                self._conn.execute("PRAGMA journal_mode=WAL;")
+            except sqlite3.OperationalError:
+                pass
             self._conn.execute("PRAGMA synchronous=NORMAL;")
             self._conn.execute("PRAGMA foreign_keys=ON;")
             self._conn.execute("PRAGMA busy_timeout=5000;")

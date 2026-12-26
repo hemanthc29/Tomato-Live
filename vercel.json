@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api/index"
+    }
+  ],
+  "env": {
+    "ENABLE_EVAL_HOOKS": "true",
+    "PAYMENT_WEBHOOK_SECRET": "whsec_aiopen_r2_test",
+    "SEED_DEMO_DATA": "true"
+  }
+}
